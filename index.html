@@ -75,8 +75,6 @@
 
       function clearMain() {
         const main = document.getElementById('main');
-        console.log(main);
-
         main.replaceChildren();
       }
 
@@ -87,16 +85,38 @@
 
         const userId = document.createElement('input');
         userId.placeholder = 'User ID';
+        // The access token stays only in memory. Don't save it in code, files, URLs, or browser storage.
+        const accessToken = document.createElement('input');
+        accessToken.type = 'password';
+        accessToken.placeholder = 'Access token';
+        accessToken.autocomplete = 'off';
+        const loginError = document.createElement('p');
+        loginError.setAttribute('role', 'alert');
         const loginButton = document.createElement('button');
         loginButton.textContent = 'Sign in';
         loginButton.onclick = async () => {
-          await globalLive.authenticate(userId.value);
-          globalUserId = userId.value;
-          setGoLiveView();
+          const id = userId.value.trim();
+          const token = accessToken.value.trim();
+          if (!id || !token) {
+            loginError.textContent = 'Enter a user ID and an access token.';
+            return;
+          }
+          loginError.textContent = '';
+          loginButton.disabled = true;
+          try {
+            await globalLive.authenticate(id, token);
+            globalUserId = id;
+            setGoLiveView();
+          } catch (e) {
+            loginError.textContent = `Failed to sign in: ${e.message}`;
+            loginButton.disabled = false;
+          }
         }
 
         main.appendChild(userId);
+        main.appendChild(accessToken);
         main.appendChild(loginButton);
+        main.appendChild(loginError);
       }
 
       function setGoLiveView() {
